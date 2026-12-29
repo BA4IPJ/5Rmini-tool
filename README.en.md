@@ -5,7 +5,7 @@ Target radio: Baofeng **UV-5R Mini (NRF V0.27 / Hardware V1.7)**.
 
 This repository bundles the Chinese firmware, external Chinese font table, and a companion desktop tool (flashing, channel programming, boot splash image) for this radio. The tool is written in Python + Tkinter and shipped as self-contained packages for **macOS (Apple Silicon / arm64)** and **Windows (amd64)** — no Python install required.
 
-- Version: **v0.9.17**
+- Version: **v0.9.18**
 - Thanks to BA4KKG for the firmware localization ideas.
 
 ## Credits & Sources
@@ -113,6 +113,7 @@ python3 uv5r_tool.py
 
 ## Changelog
 
+- **v0.9.18** Added a "flash baud rate" dropdown on the flashing page: 19200 by default (safe), 38400 (faster; needs a good serial cable, fall back to 19200 if it fails) and 9600 (most reliable). High-speed mode sends short frames in pieces automatically; default behavior and brick-prevention checks are unchanged.
 - **v0.9.17** Renamed the packaged app from `UV5R-Tool` to `5Rmini-tool` (bundle name, executable name, display name); window title text unchanged; macOS-arm64 and Windows-amd64 packages both published.
 
 ## Disclaimer

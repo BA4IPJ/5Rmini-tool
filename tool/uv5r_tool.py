@@ -76,7 +76,7 @@ LOW_TEXT = '1.0W'
 WIDE_TEXT = '宽带 25kHz'
 NARROW_TEXT = '窄带 12.5kHz'
 
-APP_VERSION = '0.9.17'
+APP_VERSION = '0.9.18'
 
 
 def _scan_images(exts):
@@ -161,6 +161,7 @@ class FlashPage(ttk.Frame):
         self.v_fw_files = ufw_files
         self.v_font = tk.StringVar(value=bin_files[0] if bin_files else '')
         self.v_port = tk.StringVar()
+        self.v_baud = tk.StringVar(value='19200')
         self.v_pct = tk.StringVar(value='0%')
         self.v_status = tk.StringVar(value='选择固件文件与串口。刷机会先做镜像校验，全部 ok 才写入。')
 
@@ -245,6 +246,12 @@ class FlashPage(ttk.Frame):
         self.kind_box = ttk.Combobox(verify, textvariable=self.v_kind, state='readonly', width=8,
                                      values=['NRF', 'NRFB'])
         self.kind_box.pack(side='left')
+        ttk.Label(verify, text='刷机速率').pack(side='left', padx=(8, 2))
+        self.baud_box = ttk.Combobox(verify, textvariable=self.v_baud, state='readonly', width=8,
+                                     values=['19200', '38400', '9600'])
+        self.baud_box.pack(side='left')
+        ttk.Label(verify, text='38400 需好串口线，失败回退 19200',
+                  foreground='#888').pack(side='left', padx=6)
         for _b in (self.hw_box, self.fwv_box, self.kind_box):
             _b.bind('<<ComboboxSelected>>', lambda _e: self._refresh_gate())
 
@@ -403,6 +410,14 @@ class FlashPage(ttk.Frame):
 
         def job():
             try:
+                # 按所选速率覆写 flasher 全局；高速档按短帧分片，避免整段突发被旧串口线吞掉。
+                try:
+                    baud = int(self.v_baud.get())
+                except ValueError:
+                    baud = 19200
+                flasher.LOADER_BAUD = baud
+                flasher.CHUNK_GAP = 0.001 if baud >= 38400 else 0.0
+                self.log('loader 阶段速率 %d（9600 最稳，38400 需好串口线）' % baud)
                 img, name, checks = flasher.load_firmware(stock, fw, 'nrf')
                 for c, ok, d in checks:
                     self.checks.insert('', 'end', text=c, values=('ok' if ok else 'BAD', d),
