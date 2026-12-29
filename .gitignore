@@ -23,6 +23,7 @@ win_sync.zip
 
 # ---- Release assembly staging (attachments are built in Releases) ----
 release/
+使用说明.md
 
 # ---- Backups ----
 *.bak*
