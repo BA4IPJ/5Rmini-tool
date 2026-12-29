@@ -1,0 +1,32 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---- PyInstaller build outputs ----
+build/
+dist/
+tool/build/
+tool/dist/
+
+# ---- Packaged app / release binaries (attached to Releases, not committed) ----
+*.app/
+*.app.zip
+*.exe
+*.zip
+
+# ---- Local sync / scratch ----
+_win_sync/
+win_sync.zip
+
+# ---- Backups ----
+*.bak*
+*.bak
+
+# ---- macOS ----
+.DS_Store
+
+# ---- Iconet intermediate (uv5r.icns is the kept icon) ----
+tool/assets/UV5R.iconset/
