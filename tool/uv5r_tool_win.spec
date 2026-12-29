@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Windows onefile build for 5Rmini-tool (v0.9.17).
+# Windows onefile build for 5Rmini-tool (v0.9.18).
 import os
 
 TOOL = os.path.dirname(os.path.abspath(SPEC))

@@ -5,8 +5,8 @@ Target radio: Baofeng **UV-5R Mini (NRF V0.27 / Hardware V1.7)**.
 
 This repository bundles the Chinese firmware, external Chinese font table, and a companion desktop tool (flashing, channel programming, boot splash image) for this radio. The tool is written in Python + Tkinter and shipped as self-contained packages for **macOS (Apple Silicon / arm64)** and **Windows (amd64)** — no Python install required.
 
-- Version: **v0.9.17**
-- Signed: by BA4IPJ; thanks to BA4KKG for the firmware localization ideas.
+- Version: **v0.9.18**
+- Thanks to BA4KKG for the firmware localization ideas.
 
 ## Credits & Sources
 
@@ -113,18 +113,8 @@ python3 uv5r_tool.py
 
 ## Changelog
 
+- **v0.9.18** Removed the author signature from the window title; the rest of the title text is unchanged.
 - **v0.9.17** Renamed the packaged app from `UV5R-Tool` to `5Rmini-tool` (bundle name, executable name, display name); window title text unchanged; macOS-arm64 and Windows-amd64 packages both published.
-- **v0.9.16** Flash-tab "Firmware .ufw" field changed from a dropdown to a plain text entry, matching the stock-base row above.
-- **v0.9.15** Logo height auto-follows the text block, aligned to the first/last line, more spacing, right aligned.
-- **v0.9.14** Logo replaced with the transparent BA4IPJ CRAC badge (callsign included).
-- **v0.9.13** CRAC round badge logo placed beside the description text on the Flash tab.
-- **v0.9.12** Splash tab can save the preview as PNG or raw RGB565 `.bin`.
-- **v0.9.11** Splash tab can Read Radio to fetch the current splash (empty notice when all FF).
-- **v0.9.10** Added the Splash Image tab: auto-convert to 128×128 RGB565 and write in blocks with verification.
-- **v0.9.09** Removed the "Read radio info" button; uniform button widths; new app icon.
-- **v0.9.08** Flash-tab manual compatibility gate (all green before flashing / writing font).
-- **v0.9.04 – v0.9.07** Local-edit + batch-save CPS; extended channel fields; CPS tab refactor; removed unsupported scan-group / DTMF / FHSS switches.
-- **v0.9.02 – v0.9.03** CPS link hardening (DTR/RTS, retries, non-blocking read, block throughput).
 
 ## Disclaimer
 

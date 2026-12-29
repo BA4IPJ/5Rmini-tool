@@ -69,8 +69,8 @@ app = BUNDLE(
     name='5Rmini-tool.app',
     icon=os.path.join(TOOL, 'assets', 'uv5r.icns'),
     bundle_identifier='com.uv5r.mini.tool',
-    version='0.9.17',
+    version='0.9.18',
     info_plist={'LSMinimumSystemVersion': '12.0', 'NSHighResolutionCapable': 'true',
                 'CFBundleName': '5Rmini-tool',
-                'CFBundleShortVersionString': '0.9.17'},
+                'CFBundleShortVersionString': '0.9.18'},
 )
