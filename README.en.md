@@ -5,7 +5,7 @@ Target radio: Baofeng **UV-5R Mini (NRF V0.27 / Hardware V1.7)**.
 
 This repository bundles the Chinese firmware, external Chinese font table, and a companion desktop tool (flashing, channel programming, boot splash image) for this radio. The tool is written in Python + Tkinter and shipped as self-contained packages for **macOS (Apple Silicon / arm64)** and **Windows (amd64)** — no Python install required.
 
-- Version: **v0.9.18**
+- Version: **v0.9.17**
 - Thanks to BA4KKG for the firmware localization ideas.
 
 ## Credits & Sources
@@ -113,7 +113,6 @@ python3 uv5r_tool.py
 
 ## Changelog
 
-- **v0.9.18** Removed the author signature from the window title; the rest of the title text is unchanged.
 - **v0.9.17** Renamed the packaged app from `UV5R-Tool` to `5Rmini-tool` (bundle name, executable name, display name); window title text unchanged; macOS-arm64 and Windows-amd64 packages both published.
 
 ## Disclaimer

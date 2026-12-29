@@ -76,7 +76,7 @@ LOW_TEXT = '1.0W'
 WIDE_TEXT = '宽带 25kHz'
 NARROW_TEXT = '窄带 12.5kHz'
 
-APP_VERSION = '0.9.18'
+APP_VERSION = '0.9.17'
 
 
 def _scan_images(exts):
@@ -124,7 +124,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         _enable_dpi_awareness()
-        self.title('UV-5R Mini 刷机 / 写频工具  v%s' % APP_VERSION)
+        self.title('UV-5R Mini 刷机 / 写频工具  v%s  by BA4IPJ' % APP_VERSION)
         self.minsize(900, 620)
         self.busy = threading.Event()
 
