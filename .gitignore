@@ -21,6 +21,9 @@ tool/dist/
 _win_sync/
 win_sync.zip
 
+# ---- Release assembly staging (attachments are built in Releases) ----
+release/
+
 # ---- Backups ----
 *.bak*
 *.bak
