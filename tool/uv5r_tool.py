@@ -203,16 +203,21 @@ class FlashPage(ttk.Frame):
         self._hw_rows = []
 
         # 上部：左块机型核对 + 固件/串口（纵向），右块说明+LOGO，右块与左块上下齐平
+        win32 = sys.platform == 'win32'
         outer = ttk.Frame(self)
         outer.pack(fill='x', pady=(0, 4))
-        outer.columnconfigure(0, weight=3)
-        outer.columnconfigure(1, weight=1)
+        if win32:
+            outer.columnconfigure(0, weight=1)
+            outer.columnconfigure(1, weight=2)
+        else:
+            outer.columnconfigure(0, weight=3)
+            outer.columnconfigure(1, weight=1)
 
-        left = ttk.Frame(outer)
-        left.grid(row=0, column=0, sticky='nsew')
+        self.left = ttk.Frame(outer)
+        self.left.grid(row=0, column=0, sticky='nsew')
 
         # 机型核对
-        verify = ttk.Frame(left)
+        verify = ttk.Frame(self.left)
         verify.pack(fill='x')
         row1 = ttk.Frame(verify)
         row1.pack(fill='x')
@@ -241,7 +246,7 @@ class FlashPage(ttk.Frame):
             _b.bind('<<ComboboxSelected>>', lambda _e: self._refresh_gate())
 
         # 固件 / 串口（位于机型核对下方）
-        frm = ttk.Frame(left)
+        frm = ttk.Frame(self.left)
         frm.pack(fill='x', pady=(4, 0))
         frm.columnconfigure(1, weight=1)
 
@@ -265,7 +270,7 @@ class FlashPage(ttk.Frame):
             text='本工具只适用于硬件版本 1.7 和 NRF 版本 0.27 的机器。\n'
                  '感谢大佬 BA4KKG 提供固件汉化修改思路。',
             font=('TkDefaultFont', 13), justify='left',
-            wraplength=180, foreground='#555')
+            wraplength=380 if win32 else 180, foreground='#555')
         self.notice.grid(row=0, column=0, sticky='nw')
         self.logo_img = None
         self._logo_src = None
@@ -318,13 +323,20 @@ class FlashPage(ttk.Frame):
         self.logw.pack(fill='both', expand=True, pady=(4, 0))
 
     def _fit_logo(self):
-        """LOGO 高度撑满右侧块，与左侧机型核对/固件串口块上下齐平，按可用高度等比缩放。"""
+        """LOGO 高度对齐左侧机型核对/固件串口块，正方形等比缩放，顶底与左块齐平。"""
         if self._logo_src is None:
             return
-        h = self.logo_label.winfo_height()
-        if h <= 2:
-            h = int(96 * self.app.scaling)
-        h = max(48, min(h - 4, int(220 * self.app.scaling)))
+        if sys.platform == 'win32':
+            # Windows 高 DPI：按左块可用高度固定像素缩放，避免兜底值随缩放放大挤压说明列
+            ref = self.left.winfo_height()
+            if ref <= 2:
+                ref = 120
+            h = max(48, min(ref - 4, 150))
+        else:
+            h = self.logo_label.winfo_height()
+            if h <= 2:
+                h = int(96 * self.app.scaling)
+            h = max(48, min(h - 4, int(220 * self.app.scaling)))
         self.logo_img = ImageTk.PhotoImage(self._logo_src.resize((h, h), Image.LANCZOS))
         self.logo_label.configure(image=self.logo_img)
 
