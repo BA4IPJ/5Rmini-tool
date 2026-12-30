@@ -145,8 +145,9 @@ class App(tk.Tk):
             self.tk.call('tk', 'scaling', self.scaling)
         except Exception:  # noqa: BLE001
             pass
-        # 高 DPI 下 Treeview 行高随缩放放大，避免文字叠行被裁
-        ttk.Style(self).configure('Treeview', rowheight=max(20, int(20 * self.scaling)))
+        # 高 DPI（Windows）下 Treeview 行高随缩放放大，避免文字叠行被裁
+        if sys.platform == 'win32':
+            ttk.Style(self).configure('Treeview', rowheight=max(20, int(20 * self.scaling)))
         self.title('UV-5R Mini 刷机 / 写频工具  v%s  by BA4IPJ' % APP_VERSION)
         self.minsize(900, 620)
         self.busy = threading.Event()
@@ -263,7 +264,8 @@ class FlashPage(ttk.Frame):
             right,
             text='本工具只适用于硬件版本 1.7 和 NRF 版本 0.27 的机器。\n'
                  '感谢大佬 BA4KKG 提供固件汉化修改思路。',
-            justify='left', wraplength=int(180 * self.app.scaling), foreground='#555')
+            font=('TkDefaultFont', 13), justify='left',
+            wraplength=180, foreground='#555')
         self.notice.grid(row=0, column=0, sticky='nw')
         self.logo_img = None
         self._logo_src = None
