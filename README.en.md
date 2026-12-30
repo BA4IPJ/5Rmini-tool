@@ -113,7 +113,7 @@ python3 uv5r_tool.py
 
 ## Changelog
 
-- **v1.0** The stock base image `stock-nrf-v0.27-hw1.7.ufw` and Chinese font table `font.bin` are bundled into the tool. The flashing page no longer asks for the base image or font file: only the Chinese firmware and serial port are selected; the font uploads with one click. An **About** tab shows the project GitHub URL and the BA4IPJ signature.
+- **v1.0** The stock base image `stock-nrf-v0.27-hw1.7.ufw` and Chinese font table `font.bin` are bundled into the tool. The flashing page no longer asks for the base image or font file: only the Chinese firmware and serial port are selected; the font uploads with one click.
 - **v0.9.18** Added a "flash baud rate" dropdown on the flashing page: 19200 by default (safe), 38400 (faster; needs a good serial cable, fall back to 19200 if it fails) and 9600 (most reliable). High-speed mode sends short frames in pieces automatically; default behavior and brick-prevention checks are unchanged.
 - **v0.9.17** Renamed the packaged app from `UV5R-Tool` to `5Rmini-tool` (bundle name, executable name, display name); window title text unchanged; macOS-arm64 and Windows-amd64 packages both published.
 
