@@ -140,10 +140,13 @@ class App(tk.Tk):
     def __init__(self):
         dpi = _enable_dpi_awareness()  # 须在创建 Tk 窗口前设置 DPI 感知
         super().__init__()
+        self.scaling = max(1.0, dpi / 72.0)
         try:
-            self.tk.call('tk', 'scaling', max(1.0, dpi / 72.0))
+            self.tk.call('tk', 'scaling', self.scaling)
         except Exception:  # noqa: BLE001
             pass
+        # 高 DPI 下 Treeview 行高随缩放放大，避免文字叠行被裁
+        ttk.Style(self).configure('Treeview', rowheight=max(20, int(20 * self.scaling)))
         self.title('UV-5R Mini 刷机 / 写频工具  v%s  by BA4IPJ' % APP_VERSION)
         self.minsize(900, 620)
         self.busy = threading.Event()
@@ -260,7 +263,7 @@ class FlashPage(ttk.Frame):
             right,
             text='本工具只适用于硬件版本 1.7 和 NRF 版本 0.27 的机器。\n'
                  '感谢大佬 BA4KKG 提供固件汉化修改思路。',
-            font=('TkDefaultFont', 13), justify='left', wraplength=180, foreground='#555')
+            justify='left', wraplength=int(180 * self.app.scaling), foreground='#555')
         self.notice.grid(row=0, column=0, sticky='nw')
         self.logo_img = None
         self._logo_src = None
@@ -274,6 +277,7 @@ class FlashPage(ttk.Frame):
                 self._logo_src = None
         self.after_idle(self._fit_logo)
         self.after(150, self._fit_logo)
+        self.after(300, self._fit_logo)
 
         body = ttk.Frame(self)
         body.pack(fill='x', pady=(0, 4))
@@ -284,6 +288,7 @@ class FlashPage(ttk.Frame):
         self.checks.heading('detail', text='说明')
         self.checks.column('#0', width=130, stretch=False)
         self.checks.column('ok', width=50, stretch=False, anchor='center')
+        self.checks.column('detail', stretch=True, anchor='w')
         self.checks.tag_configure('good', foreground='#1a7f37')
         self.checks.tag_configure('bad', foreground='#c0392b')
         self.checks.tag_configure('na', foreground='#777777')
@@ -316,8 +321,8 @@ class FlashPage(ttk.Frame):
             return
         h = self.logo_label.winfo_height()
         if h <= 2:
-            h = 96
-        h = max(48, min(h - 4, 160))
+            h = int(96 * self.app.scaling)
+        h = max(48, min(h - 4, int(220 * self.app.scaling)))
         self.logo_img = ImageTk.PhotoImage(self._logo_src.resize((h, h), Image.LANCZOS))
         self.logo_label.configure(image=self.logo_img)
 
