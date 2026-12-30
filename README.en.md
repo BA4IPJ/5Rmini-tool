@@ -5,7 +5,7 @@ Target radio: Baofeng **UV-5R Mini (NRF V0.27 / Hardware V1.7)**.
 
 This repository bundles the Chinese firmware, external Chinese font table, and a companion desktop tool (flashing, channel programming, boot splash image) for this radio. The tool is written in Python + Tkinter and shipped as self-contained packages for **macOS (Apple Silicon / arm64)** and **Windows (amd64)** — no Python install required.
 
-- Version: **v0.9.18**
+- Version: **v1.0**
 - Thanks to BA4KKG for the firmware localization ideas.
 
 ## Credits & Sources
@@ -21,17 +21,17 @@ Go to the [Releases](../../releases) page and grab the archive for your system:
 
 | Platform | Archive | Contents |
 | --- | --- | --- |
-| macOS (Apple Silicon, arm64, macOS 12+) | `5Rmini-tool-macos-arm64.zip` | `5Rmini-tool.app` + firmware + font table |
-| Windows (amd64, Windows 10/11) | `5Rmini-tool-windows-amd64.zip` | `5Rmini-tool.exe` + firmware + font table |
+| macOS (Apple Silicon, arm64, macOS 12+) | `5Rmini-tool-macos-arm64.zip` | `5Rmini-tool.app` + bundled base/font + Chinese firmware |
+| Windows (amd64, Windows 10/11) | `5Rmini-tool-windows-amd64.zip` | `5Rmini-tool.exe` + bundled base/font + Chinese firmware |
 
-The `firmware/` folder inside the archive holds every firmware and font file the tool uses. Keep the folder structure intact after extracting.
+The stock base image and Chinese font table are bundled inside the tool and do not need to be selected for flashing. The `firmware/` folder in the archive also carries the Chinese firmware and font table for reference; keep the folder structure intact after extracting.
 
 ## Files in the package
 
 | File | Description |
 | --- | --- |
 | `5Rmini-tool.app` / `5Rmini-tool.exe` | Packaged desktop tool (self-contained runtime, no Python install) |
-| `firmware/open-uv5r-mini-zh.ufw` | Chinese firmware, MD5 `a0033f6bf17f48f1cfb5a30cba2de248` |
+| `firmware/open-uv5r-mini-zh.ufw` | Chinese firmware (1.0.29), MD5 `b94fc753a66d2f8f5cc0de0061b7fd09` |
 | `firmware/font.bin` | External Chinese font table (7490 glyphs), MD5 `9a8638366b99ae13c7382c6bcbe9ad3d` |
 | `firmware/stock-nrf-v0.27-hw1.7.ufw` | Stock base image (used for flashing verification), MD5 `8d6fc07afb18f3492d9454ac47a03e9c` |
 | `firmware/stock-flashable-reference.ufw` | Re-packed full flashable reference base image, MD5 `54b0f8bc29a805686faed5e9a9d65d80` |
@@ -49,7 +49,7 @@ The `firmware/` folder inside the archive holds every firmware and font file the
 
 1. Extract `5Rmini-tool-windows-amd64.zip`.
 2. Double-click `5Rmini-tool.exe`. If SmartScreen blocks it, click More info → Run anyway.
-3. The onefile build extracts to a temp folder at runtime and does not scan external firmware next to the exe; use the Browse… button in the tool to pick files from `firmware/`.
+3. The onefile build extracts to a temp folder at runtime; the stock base image and font table are bundled inside, so only the Chinese firmware `.ufw` needs to be picked with the Browse… button.
 
 ---
 
@@ -57,9 +57,9 @@ The `firmware/` folder inside the archive holds every firmware and font file the
 
 1. Fully charge the radio and connect the programming cable (CH340; macOS port looks like `/dev/cu.usbserial-xxxx`, Windows shows `COMx`).
 2. Enter update mode: **power off → hold PTT-A and the `=` key → power on**; release once `UPDATE...` appears on screen.
-3. On the **Flash** tab, select the stock base image (defaults to the bundled `firmware/`), the Chinese firmware `open-uv5r-mini-zh.ufw`, and the serial port.
+3. On the **Flash** tab, select the Chinese firmware `open-uv5r-mini-zh.ufw` and the serial port; the stock base image and font table are bundled and do not need to be picked.
 4. Run image verification first; write only after every check is `ok`. Do not power off or unplug during flashing.
-5. The `font.bin` Chinese font table is only needed after the first Chinese-firmware flash; radios that already have the font uploaded do not need it again.
+5. The Chinese font table is bundled: click **Write Chinese Font** to upload it in one step. It is only needed after the first Chinese-firmware flash; radios that already have the font uploaded do not need it again.
 
 ### Compatibility gate
 
@@ -113,6 +113,7 @@ python3 uv5r_tool.py
 
 ## Changelog
 
+- **v1.0** The stock base image `stock-nrf-v0.27-hw1.7.ufw` and Chinese font table `font.bin` are bundled into the tool. The flashing page no longer asks for the base image or font file: only the Chinese firmware and serial port are selected; the font uploads with one click. An **About** tab shows the project GitHub URL and the BA4IPJ signature.
 - **v0.9.18** Added a "flash baud rate" dropdown on the flashing page: 19200 by default (safe), 38400 (faster; needs a good serial cable, fall back to 19200 if it fails) and 9600 (most reliable). High-speed mode sends short frames in pieces automatically; default behavior and brick-prevention checks are unchanged.
 - **v0.9.17** Renamed the packaged app from `UV5R-Tool` to `5Rmini-tool` (bundle name, executable name, display name); window title text unchanged; macOS-arm64 and Windows-amd64 packages both published.
 

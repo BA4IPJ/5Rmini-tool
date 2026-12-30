@@ -7,6 +7,7 @@ ROOT = os.path.dirname(TOOL)
 datas = [
     (os.path.join(TOOL, 'codeplug.py'), '.'),
     (os.path.join(ROOT, 'firmware', 'stock-nrf-v0.27-hw1.7.ufw'), 'firmware'),
+    (os.path.join(ROOT, 'firmware', 'font.bin'), 'firmware'),
     (os.path.join(TOOL, 'assets', 'crac_logo.png'), 'assets'),
 ]
 for v in ['jl_ufw_unpack.py', 'mkufw.py', 'ufwpatch.py', 'uv5r_flasher.py']:
@@ -69,8 +70,8 @@ app = BUNDLE(
     name='5Rmini-tool.app',
     icon=os.path.join(TOOL, 'assets', 'uv5r.icns'),
     bundle_identifier='com.uv5r.mini.tool',
-    version='0.9.18',
+    version='1.0',
     info_plist={'LSMinimumSystemVersion': '12.0', 'NSHighResolutionCapable': 'true',
                 'CFBundleName': '5Rmini-tool',
-                'CFBundleShortVersionString': '0.9.18'},
+                'CFBundleShortVersionString': '1.0'},
 )

@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Windows onefile build for 5Rmini-tool (v0.9.18).
+# Windows onefile build for 5Rmini-tool (v1.0).
 import os
 
 TOOL = os.path.dirname(os.path.abspath(SPEC))
@@ -8,6 +8,7 @@ ROOT = os.path.dirname(TOOL)
 datas = [
     (os.path.join(TOOL, 'codeplug.py'), '.'),
     (os.path.join(ROOT, 'firmware', 'stock-nrf-v0.27-hw1.7.ufw'), 'firmware'),
+    (os.path.join(ROOT, 'firmware', 'font.bin'), 'firmware'),
     (os.path.join(TOOL, 'assets', 'crac_logo.png'), 'assets'),
 ]
 for v in ['jl_ufw_unpack.py', 'mkufw.py', 'ufwpatch.py', 'uv5r_flasher.py']:

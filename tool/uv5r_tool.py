@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 import traceback
+import webbrowser
 
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -39,18 +40,21 @@ def _find_tools():
 
 TOOLS = _find_tools()
 sys.path.insert(0, TOOLS)
-# Stock base image: env var first, then the stock .ufw shipped next to the tool
-# (dev layout) or inside the PyInstaller bundle (_MEIPASS).
-def _stock_candidates():
+# Bundled base image / Chinese font: shipped next to the tool (dev layout) or
+# inside the PyInstaller bundle (_MEIPASS). Both are fixed, built-in resources.
+def _bundled_data(name):
     meipass = getattr(sys, '_MEIPASS', None)
-    rel = os.path.join(HERE, '..', 'firmware', 'stock-nrf-v0.27-hw1.7.ufw')
-    cands = [rel]
-    if meipass:
-        cands.append(os.path.join(meipass, 'firmware', 'stock-nrf-v0.27-hw1.7.ufw'))
-    return [c for c in cands if os.path.exists(c)]
+    cands = [
+        os.path.join(HERE, '..', 'firmware', name),
+        os.path.join(meipass, 'firmware', name) if meipass else None,
+    ]
+    for c in cands:
+        if c and os.path.exists(c):
+            return c
+    return cands[0]
 
-_stock_cands = _stock_candidates()
-STOCK_DEFAULT = os.environ.get('UV5R_STOCK', _stock_cands[0] if _stock_cands else '')
+STOCK_DEFAULT = os.environ.get('UV5R_STOCK', _bundled_data('stock-nrf-v0.27-hw1.7.ufw'))
+FONT_DEFAULT = _bundled_data('font.bin')
 
 
 def _resource_path(name):
@@ -76,7 +80,7 @@ LOW_TEXT = '1.0W'
 WIDE_TEXT = '宽带 25kHz'
 NARROW_TEXT = '窄带 12.5kHz'
 
-APP_VERSION = '0.9.18'
+APP_VERSION = '1.0'
 
 
 def _scan_images(exts):
@@ -133,9 +137,11 @@ class App(tk.Tk):
         self.flash_page = FlashPage(nb, self)
         self.cps_page = CpsPage(nb, self)
         self.pic_page = PicPage(nb, self)
+        self.about_page = AboutPage(nb, self)
         nb.add(self.flash_page, text='刷机')
         nb.add(self.cps_page, text='写频')
         nb.add(self.pic_page, text='开机图片')
+        nb.add(self.about_page, text='关于')
 
     def log(self, page, msg):
         page.log(msg)
@@ -146,24 +152,20 @@ class App(tk.Tk):
 # --------------------------------------------------------------------------- #
 class FlashPage(ttk.Frame):
     def __init__(self, nb, app):
-        super().__init__(nb, padding=10)
+        super().__init__(nb, padding=8)
         self.app = app
         self.cancel = threading.Event()
 
-        # 启动即扫描目录及子目录下的固件/字库，自动填充，无需手动浏览
+        # 原厂底包与中文字库已内置，只需选择外置汉化固件 .ufw
         ufw_files = _scan_images(('.ufw',))
-        bin_files = _scan_images(('.bin',))
-        stock_hit = next((f for f in ufw_files if 'stock' in os.path.basename(f).lower()), '')
         fw_candidates = [f for f in ufw_files if 'stock' not in os.path.basename(f).lower()]
 
-        self.v_stock = tk.StringVar(value=STOCK_DEFAULT if os.path.exists(STOCK_DEFAULT) else stock_hit)
         self.v_fw = tk.StringVar(value=fw_candidates[0] if fw_candidates else '')
         self.v_fw_files = ufw_files
-        self.v_font = tk.StringVar(value=bin_files[0] if bin_files else '')
         self.v_port = tk.StringVar()
         self.v_baud = tk.StringVar(value='19200')
         self.v_pct = tk.StringVar(value='0%')
-        self.v_status = tk.StringVar(value='选择固件文件与串口。刷机会先做镜像校验，全部 ok 才写入。')
+        self.v_status = tk.StringVar(value='核对机型后选择汉化固件；原厂底包、中文字库已内置。刷机会先做镜像校验，全部 ok 才写入。')
 
         # 机型核对：协议不提供版本查询命令，无法自动读出机器信息，需照机器
         # MENU → Radio Info 手动选择。仅 硬件 V1.7 + NRF V0.27 才放行刷机/字库。
@@ -172,47 +174,74 @@ class FlashPage(ttk.Frame):
         self.v_kind = tk.StringVar()     # 'nrf' / 'nrfb'
         self._hw_rows = []
 
-        # 上部：左侧文件选择区，右侧约 1/3 宽为适用机型说明
-        upper = ttk.Frame(self)
-        upper.pack(fill='x')
-        upper.columnconfigure(0, weight=2)
-        upper.columnconfigure(1, weight=1)
+        # 上部：左块机型核对 + 固件/串口（纵向），右块说明+LOGO，右块与左块上下齐平
+        outer = ttk.Frame(self)
+        outer.pack(fill='x', pady=(0, 4))
+        outer.columnconfigure(0, weight=3)
+        outer.columnconfigure(1, weight=1)
 
-        frm = ttk.Frame(upper)
-        frm.grid(row=0, column=0, sticky='nsew')
+        left = ttk.Frame(outer)
+        left.grid(row=0, column=0, sticky='nsew')
+
+        # 机型核对
+        verify = ttk.Frame(left)
+        verify.pack(fill='x')
+        row1 = ttk.Frame(verify)
+        row1.pack(fill='x')
+        ttk.Label(row1, text='机型核对（照机器 MENU → Radio Info）：').pack(side='left')
+        ttk.Label(row1, text='硬件').pack(side='left', padx=(8, 2))
+        self.hw_box = ttk.Combobox(row1, textvariable=self.v_hw, state='readonly', width=13,
+                                   values=['硬件 V1.7', '硬件 V1.0 / 其他'])
+        self.hw_box.pack(side='left')
+        ttk.Label(row1, text='固件').pack(side='left', padx=(8, 2))
+        self.fwv_box = ttk.Combobox(row1, textvariable=self.v_fwv, state='readonly', width=14,
+                                    values=['原厂固件 V0.27', 'V0.04', 'V0.05', 'V0.26'])
+        self.fwv_box.pack(side='left')
+        row2 = ttk.Frame(verify)
+        row2.pack(fill='x', pady=(2, 0))
+        ttk.Label(row2, text='机型').pack(side='left', padx=(8, 2))
+        self.kind_box = ttk.Combobox(row2, textvariable=self.v_kind, state='readonly', width=8,
+                                     values=['NRF', 'NRFB'])
+        self.kind_box.pack(side='left')
+        ttk.Label(row2, text='刷机速率').pack(side='left', padx=(8, 2))
+        self.baud_box = ttk.Combobox(row2, textvariable=self.v_baud, state='readonly', width=8,
+                                     values=['19200', '38400', '9600'])
+        self.baud_box.pack(side='left')
+        ttk.Label(row2, text='38400 需好串口线，失败回退 19200',
+                  foreground='#888').pack(side='left', padx=6)
+        for _b in (self.hw_box, self.fwv_box, self.kind_box):
+            _b.bind('<<ComboboxSelected>>', lambda _e: self._refresh_gate())
+
+        # 固件 / 串口（位于机型核对下方）
+        frm = ttk.Frame(left)
+        frm.pack(fill='x', pady=(4, 0))
         frm.columnconfigure(1, weight=1)
 
-        ttk.Label(frm, text='原厂底包 .ufw').grid(row=0, column=0, sticky='w', pady=3)
-        ttk.Entry(frm, textvariable=self.v_stock).grid(row=0, column=1, sticky='ew', padx=6)
-        ttk.Button(frm, text='浏览…', width=8, command=lambda: self.pick(self.v_stock)).grid(row=0, column=2)
-
-        ttk.Label(frm, text='固件文件 .ufw').grid(row=1, column=0, sticky='w', pady=3)
+        ttk.Label(frm, text='汉化固件 .ufw').grid(row=0, column=0, sticky='w', pady=2)
         self.fw_box = ttk.Entry(frm, textvariable=self.v_fw)
-        self.fw_box.grid(row=1, column=1, sticky='ew', padx=6)
-        ttk.Button(frm, text='浏览…', width=8, command=lambda: self.pick(self.v_fw)).grid(row=1, column=2)
+        self.fw_box.grid(row=0, column=1, sticky='ew', padx=6)
+        ttk.Button(frm, text='浏览…', width=8, command=lambda: self.pick(self.v_fw)).grid(row=0, column=2)
 
-        ttk.Label(frm, text='中文字库 font.bin').grid(row=2, column=0, sticky='w', pady=3)
-        ttk.Entry(frm, textvariable=self.v_font).grid(row=2, column=1, sticky='ew', padx=6)
-        ttk.Button(frm, text='浏览…', width=8, command=lambda: self.pick_font()).grid(row=2, column=2)
-
-        ttk.Label(frm, text='串口').grid(row=3, column=0, sticky='w', pady=3)
+        ttk.Label(frm, text='串口').grid(row=1, column=0, sticky='w', pady=2)
         self.port_box = ttk.Combobox(frm, textvariable=self.v_port, state='readonly')
-        self.port_box.grid(row=3, column=1, sticky='ew', padx=6)
-        ttk.Button(frm, text='刷新', width=8, command=self.refresh_ports).grid(row=3, column=2)
+        self.port_box.grid(row=1, column=1, sticky='ew', padx=6)
+        ttk.Button(frm, text='刷新', width=8, command=self.refresh_ports).grid(row=1, column=2)
         self.refresh_ports()
 
-        right = ttk.Frame(upper)
-        right.grid(row=0, column=1, sticky='nw', padx=(28, 0))
+        right = ttk.Frame(outer)
+        right.grid(row=0, column=1, sticky='nsew', padx=(20, 0))
+        right.rowconfigure(0, weight=1)
+        right.columnconfigure(0, weight=1)
         self.notice = ttk.Label(
             right,
             text='本工具只适用于硬件版本 1.7 和 NRF 版本 0.27 的机器。\n'
                  '感谢大佬 BA4KKG 提供固件汉化修改思路。',
-            font=('TkDefaultFont', 13), justify='left', wraplength=150, foreground='#555')
-        self.notice.pack(side='left', anchor='n')
+            font=('TkDefaultFont', 13), justify='left', wraplength=180, foreground='#555')
+        self.notice.grid(row=0, column=0, sticky='nw')
         self.logo_img = None
         self._logo_src = None
-        self.logo_label = ttk.Label(right, anchor='n')
-        self.logo_label.pack(side='left', padx=(16, 0), anchor='n')
+        self.logo_label = ttk.Label(right, anchor='center')
+        self.logo_label.grid(row=0, column=1, sticky='nsew', padx=(16, 0))
         lp = _resource_path('crac_logo.png')
         if lp:
             try:
@@ -220,43 +249,10 @@ class FlashPage(ttk.Frame):
             except Exception:  # noqa: BLE001
                 self._logo_src = None
         self.after_idle(self._fit_logo)
-
-    def _fit_logo(self):
-        """LOGO 高度跟随文字块实际高度，上下沿与首行/末行齐平。"""
-        if self._logo_src is None:
-            return
-        self.update_idletasks()
-        h = max(60, self.notice.winfo_height())
-        self.logo_img = ImageTk.PhotoImage(self._logo_src.resize((h, h), Image.LANCZOS))
-        self.logo_label.configure(image=self.logo_img)
-
-        # 机型核对选择行：协议读不到版本，需照机器菜单手动核对
-        verify = ttk.Frame(self)
-        verify.pack(fill='x', pady=(6, 0))
-        ttk.Label(verify, text='机型核对（照机器 MENU → Radio Info）：').pack(side='left')
-        ttk.Label(verify, text='硬件').pack(side='left', padx=(8, 2))
-        self.hw_box = ttk.Combobox(verify, textvariable=self.v_hw, state='readonly', width=13,
-                                   values=['硬件 V1.7', '硬件 V1.0 / 其他'])
-        self.hw_box.pack(side='left')
-        ttk.Label(verify, text='固件').pack(side='left', padx=(8, 2))
-        self.fwv_box = ttk.Combobox(verify, textvariable=self.v_fwv, state='readonly', width=14,
-                                    values=['原厂固件 V0.27', 'V0.04', 'V0.05', 'V0.26'])
-        self.fwv_box.pack(side='left')
-        ttk.Label(verify, text='机型').pack(side='left', padx=(8, 2))
-        self.kind_box = ttk.Combobox(verify, textvariable=self.v_kind, state='readonly', width=8,
-                                     values=['NRF', 'NRFB'])
-        self.kind_box.pack(side='left')
-        ttk.Label(verify, text='刷机速率').pack(side='left', padx=(8, 2))
-        self.baud_box = ttk.Combobox(verify, textvariable=self.v_baud, state='readonly', width=8,
-                                     values=['19200', '38400', '9600'])
-        self.baud_box.pack(side='left')
-        ttk.Label(verify, text='38400 需好串口线，失败回退 19200',
-                  foreground='#888').pack(side='left', padx=6)
-        for _b in (self.hw_box, self.fwv_box, self.kind_box):
-            _b.bind('<<ComboboxSelected>>', lambda _e: self._refresh_gate())
+        self.after(150, self._fit_logo)
 
         body = ttk.Frame(self)
-        body.pack(fill='x', pady=(6, 0))
+        body.pack(fill='x', pady=(0, 4))
 
         self.checks = ttk.Treeview(body, columns=('ok', 'detail'), height=6)
         self.checks.heading('#0', text='校验项')
@@ -267,16 +263,16 @@ class FlashPage(ttk.Frame):
         self.checks.tag_configure('good', foreground='#1a7f37')
         self.checks.tag_configure('bad', foreground='#c0392b')
         self.checks.tag_configure('na', foreground='#777777')
-        self.checks.pack(fill='x', pady=6)
+        self.checks.pack(fill='x', pady=4)
 
         pbar_frame = ttk.Frame(body)
-        pbar_frame.pack(fill='x', pady=4)
+        pbar_frame.pack(fill='x', pady=3)
         self.bar = ttk.Progressbar(pbar_frame, maximum=1000)
         self.bar.pack(side='left', fill='x', expand=True)
         ttk.Label(pbar_frame, textvariable=self.v_pct, width=7, anchor='e').pack(side='left', padx=(8, 0))
 
         btns = ttk.Frame(body)
-        btns.pack(anchor='w', pady=4)
+        btns.pack(anchor='w', pady=2)
         self.btn_start = ttk.Button(btns, text='开始刷机', command=self.on_flash)
         self.btn_start.pack(side='left')
         self.btn_font = ttk.Button(btns, text='写入中文字库', command=self.on_font)
@@ -287,13 +283,19 @@ class FlashPage(ttk.Frame):
 
         ttk.Label(body, textvariable=self.v_status, wraplength=800).pack(fill='x')
 
-        self.logw = tk.Text(self, height=12, wrap='word', state='disabled')
-        self.logw.pack(fill='both', expand=True, pady=(6, 0))
+        self.logw = tk.Text(self, height=10, wrap='word', state='disabled')
+        self.logw.pack(fill='both', expand=True, pady=(4, 0))
 
-    def pick_font(self):
-        f = filedialog.askopenfilename(filetypes=[('Font', '*.bin'), ('All', '*.*')])
-        if f:
-            self.v_font.set(f)
+    def _fit_logo(self):
+        """LOGO 高度撑满右侧块，与左侧机型核对/固件串口块上下齐平，按可用高度等比缩放。"""
+        if self._logo_src is None:
+            return
+        h = self.logo_label.winfo_height()
+        if h <= 2:
+            h = 96
+        h = max(48, min(h - 4, 160))
+        self.logo_img = ImageTk.PhotoImage(self._logo_src.resize((h, h), Image.LANCZOS))
+        self.logo_label.configure(image=self.logo_img)
 
     def pick(self, var):
         f = filedialog.askopenfilename(filetypes=[('UFW', '*.ufw'), ('All', '*.*')])
@@ -383,12 +385,12 @@ class FlashPage(ttk.Frame):
         if not self._gate_ok():
             messagebox.showerror('机型不符', '本工具仅支持硬件 V1.7、NRF V0.27 的机器；请先在上方核对机型，不符不可刷写。')
             return
-        stock, fw, port = self.v_stock.get(), self.v_fw.get(), port_of(self.v_port.get())
+        stock, fw, port = STOCK_DEFAULT, self.v_fw.get(), port_of(self.v_port.get())
         if not os.path.exists(stock):
-            messagebox.showerror('刷机', '原厂底包不存在：%s' % stock)
+            messagebox.showerror('刷机', '内置原厂底包缺失：%s' % stock)
             return
         if not fw:
-            messagebox.showerror('刷机', '请选择固件文件 .ufw')
+            messagebox.showerror('刷机', '请选择汉化固件 .ufw')
             return
         if not port:
             messagebox.showerror('刷机', '请选择串口')
@@ -452,9 +454,9 @@ class FlashPage(ttk.Frame):
         if not self._gate_ok():
             messagebox.showerror('机型不符', '本工具仅支持硬件 V1.7、NRF V0.27 的机器；请先在上方核对机型，不符不可写入字库。')
             return
-        fpath, port = self.v_font.get(), port_of(self.v_port.get())
+        fpath, port = FONT_DEFAULT, port_of(self.v_port.get())
         if not fpath or not os.path.exists(fpath):
-            messagebox.showerror('字库', '请选择 font.bin')
+            messagebox.showerror('字库', '内置中文字库缺失：%s' % fpath)
             return
         if not port:
             messagebox.showerror('字库', '请选择串口')
@@ -1160,6 +1162,30 @@ class PicPage(ttk.Frame):
                 self.app.busy.clear()
 
         threading.Thread(target=job, daemon=True).start()
+
+
+class AboutPage(ttk.Frame):
+    REPO_URL = 'https://github.com/BA4IPJ/5Rmini-tool'
+
+    def __init__(self, nb, app):
+        super().__init__(nb, padding=20)
+        self.app = app
+        box = ttk.Frame(self)
+        box.pack(expand=True)
+
+        ttk.Label(box, text='5Rmini-tool', font=('TkDefaultFont', 20, 'bold')).pack(pady=(0, 6))
+        ttk.Label(box, text='UV-5R Mini 刷机 / 写频 / 开机图片工具  v%s' % APP_VERSION).pack()
+
+        ttk.Label(box, text='项目地址', foreground='#777').pack(pady=(20, 2))
+        link = ttk.Label(box, text=self.REPO_URL, foreground='#1a6dd9', cursor='hand2',
+                         font=('TkDefaultFont', 11, 'underline'))
+        link.pack()
+        link.bind('<Button-1>', lambda _e: webbrowser.open(self.REPO_URL))
+
+        ttk.Label(box, text='BA4IPJ', font=('TkDefaultFont', 13)).pack(pady=(16, 0))
+
+        ttk.Label(box, text='汉化思路来自 BA4KKG；刷机协议基于上游 Open-UV5R-Mini。',
+                  foreground='#777').pack(pady=(18, 0))
 
 
 if __name__ == '__main__':

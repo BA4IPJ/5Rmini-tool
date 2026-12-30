@@ -6,7 +6,7 @@
 本仓库提供该机型的中文固件、外置中文字库与配套的桌面工具（刷机、写频、开机图片）。
 工具为 Python + Tkinter 编写，已打包为 **macOS (Apple Silicon / arm64)** 与 **Windows (amd64)** 两个版本，免装 Python。
 
-- 版本：**v0.9.18**
+- 版本：**v1.0**
 - 感谢 BA4KKG 提供固件汉化修改思路。
 
 ## 来源与致谢
@@ -22,17 +22,17 @@
 
 | 平台 | 压缩包 | 内容 |
 | --- | --- | --- |
-| macOS (Apple Silicon, arm64, macOS 12+) | `5Rmini-tool-macos-arm64.zip` | `5Rmini-tool.app` + 固件 + 字库 |
-| Windows (amd64, Windows 10/11) | `5Rmini-tool-windows-amd64.zip` | `5Rmini-tool.exe` + 固件 + 字库 |
+| macOS (Apple Silicon, arm64, macOS 12+) | `5Rmini-tool-macos-arm64.zip` | `5Rmini-tool.app` + 内置底包/字库 + 汉化固件 |
+| Windows (amd64, Windows 10/11) | `5Rmini-tool-windows-amd64.zip` | `5Rmini-tool.exe` + 内置底包/字库 + 汉化固件 |
 
-压缩包内 `firmware/` 目录包含本工具用到的全部固件与字库，解压后保持目录结构不要拆散。
+原厂底包与中文字库已随工具内置，刷机时无需再选；压缩包内 `firmware/` 另附汉化固件与字库备查，解压后保持目录结构不要拆散。
 
 ## 包内文件
 
 | 文件 | 说明 |
 | --- | --- |
 | `5Rmini-tool.app` / `5Rmini-tool.exe` | 打包好的桌面工具（自包含运行环境，免装 Python） |
-| `firmware/open-uv5r-mini-zh.ufw` | 中文固件，MD5 `a0033f6bf17f48f1cfb5a30cba2de248` |
+| `firmware/open-uv5r-mini-zh.ufw` | 中文固件（1.0.29），MD5 `b94fc753a66d2f8f5cc0de0061b7fd09` |
 | `firmware/font.bin` | 外置中文字库（7490 字），MD5 `9a8638366b99ae13c7382c6bcbe9ad3d` |
 | `firmware/stock-nrf-v0.27-hw1.7.ufw` | 原厂底包（刷机校验用），MD5 `8d6fc07afb18f3492d9454ac47a03e9c` |
 | `firmware/stock-flashable-reference.ufw` | 解包封回的完整可刷写参考底包，MD5 `54b0f8bc29a805686faed5e9a9d65d80` |
@@ -50,7 +50,7 @@
 
 1. 解压 `5Rmini-tool-windows-amd64.zip`。
 2. 双击 `5Rmini-tool.exe` 运行。若 SmartScreen 拦截，点「更多信息 → 仍要运行」。
-3. onefile 版运行时解压到临时目录，不会扫描 exe 同级外部固件；刷机/写字库时在界面里通过「浏览…」选择 `firmware/` 内的文件即可。
+3. onefile 版运行时解压到临时目录；原厂底包与中文字库已内置，刷机时只需通过「浏览…」选择汉化固件 `.ufw`。
 
 ---
 
@@ -58,9 +58,9 @@
 
 1. 电台充满电，接好编程线（CH340；macOS 串口形如 `/dev/cu.usbserial-xxxx`，Windows 为 `COMx`）。
 2. 进入升级模式：**关机 → 按住 PTT-A 和 `=` 键 → 开机**，屏幕出现 `UPDATE...` 后松开。
-3. 在工具「刷机」页选择：原厂底包（已默认指向包内 `firmware/`）、中文固件 `open-uv5r-mini-zh.ufw`、串口。
+3. 在工具「刷机」页选择：汉化固件 `open-uv5r-mini-zh.ufw` 与串口；原厂底包、中文字库已内置，无需选择。
 4. 先做镜像校验，全部 `ok` 后再写入；过程中不要断电、拔线。
-5. 中文字库 `font.bin` 仅在首次刷入中文固件后需要写入；此前已上传过字库的电台无需重传。
+5. 中文字库已内置，点「写入中文字库」即可一键上传；仅在首次刷入中文固件后需要写入，此前已上传过字库的电台无需重传。
 
 ### 机型兼容性门禁
 
@@ -114,6 +114,7 @@ python3 uv5r_tool.py
 
 ## 版本历史
 
+- **v1.0** 原厂底包 `stock-nrf-v0.27-hw1.7.ufw` 与中文字库 `font.bin` 随工具内置，刷机页移除底包 / 字库选择行，只需选择汉化固件与串口；字库一键写入，无需单独选文件。新增「关于」标签页，标注项目 GitHub 地址与署名 BA4IPJ。
 - **v0.9.18** 刷机页新增「刷机速率」下拉：默认 19200（稳妥），可选 38400（提速，需好串口线，失败回退 19200）与 9600（最稳）；高速档自动按短帧分片，默认行为与防砖校验不变。
 - **v0.9.17** 打包应用名由 `UV5R-Tool` 改为 `5Rmini-tool`（.app 包名、可执行文件名与显示名同步）；窗口标题文字不变；同时提供 macOS-arm64 与 Windows-amd64 打包产物。
 
