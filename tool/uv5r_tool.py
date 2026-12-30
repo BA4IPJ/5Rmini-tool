@@ -103,13 +103,25 @@ def _scan_images(exts):
 
 
 def _enable_dpi_awareness():
-    """跨平台高 DPI 感知；macOS 由系统自动处理 Retina 缩放，无需额外设置。"""
-    if sys.platform == 'win32':
+    """Windows 下启用 Per-Monitor DPI 感知（必须在创建任何窗口前调用）。
+
+    返回系统 DPI（macOS / 失败时返回 96）。macOS 由系统自动处理 Retina 缩放。
+    """
+    if sys.platform != 'win32':
+        return 96
+    try:
+        import ctypes
         try:
-            import ctypes
-            ctypes.windll.shcore.SetProcessDpiAwareness(1)
-        except Exception:  # noqa: BLE001
-            pass
+            # PER_MONITOR_AWARE_V2 = -4，Win10 1703+ 优先
+            ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+        except Exception:
+            try:
+                ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PER_MONITOR_DPI_AWARE
+            except Exception:
+                ctypes.windll.shcore.SetProcessDpiAwareness(1)  # SYSTEM_DPI_AWARE
+        return ctypes.windll.user32.GetDpiForSystem()
+    except Exception:  # noqa: BLE001
+        return 96
 
 
 def list_ports():
@@ -126,11 +138,23 @@ def port_of(choice):
 
 class App(tk.Tk):
     def __init__(self):
+        dpi = _enable_dpi_awareness()  # 须在创建 Tk 窗口前设置 DPI 感知
         super().__init__()
-        _enable_dpi_awareness()
+        try:
+            self.tk.call('tk', 'scaling', max(1.0, dpi / 72.0))
+        except Exception:  # noqa: BLE001
+            pass
         self.title('UV-5R Mini 刷机 / 写频工具  v%s  by BA4IPJ' % APP_VERSION)
         self.minsize(900, 620)
         self.busy = threading.Event()
+
+        if sys.platform == 'win32':
+            ico = _resource_path('uv5r.ico')
+            if ico:
+                try:
+                    self.iconbitmap(default=ico)
+                except Exception:  # noqa: BLE001
+                    pass
 
         nb = ttk.Notebook(self)
         nb.pack(fill='both', expand=True, padx=10, pady=10)

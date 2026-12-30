@@ -10,6 +10,7 @@ datas = [
     (os.path.join(ROOT, 'firmware', 'stock-nrf-v0.27-hw1.7.ufw'), 'firmware'),
     (os.path.join(ROOT, 'firmware', 'font.bin'), 'firmware'),
     (os.path.join(TOOL, 'assets', 'crac_logo.png'), 'assets'),
+    (os.path.join(TOOL, 'assets', 'uv5r.ico'), 'assets'),
 ]
 for v in ['jl_ufw_unpack.py', 'mkufw.py', 'ufwpatch.py', 'uv5r_flasher.py']:
     datas.append((os.path.join(TOOL, 'vendor', v), 'vendor'))
