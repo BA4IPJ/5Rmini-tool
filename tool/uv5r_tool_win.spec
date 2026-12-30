@@ -44,6 +44,7 @@ exe = EXE(
     a.datas,
     [],
     name='5Rmini-tool',
+    icon=os.path.join(TOOL, 'assets', 'uv5r.ico'),
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
